@@ -50,13 +50,13 @@ Default bind: `http://127.0.0.1:3100`.
 Example chat overlay URL:
 
 ```text
-http://127.0.0.1:3100/messages?sse-url=http://127.0.0.1:8080/v1/chats/stream&transparent=1&hide-timeout=15000
+http://127.0.0.1:3100/messages?sse-url=http://127.0.0.1:18080/v1/chats/stream&transparent=1&hide-timeout=15000
 ```
 
 Example viewer counter URL:
 
 ```text
-http://127.0.0.1:3100/viewers?ws-url=ws://127.0.0.1:8080/v1/ws&transparent=1
+http://127.0.0.1:3100/viewers?ws-url=ws://127.0.0.1:18080/v1/ws&transparent=1
 ```
 
 Theme by overriding CSS variables in OBS Browser Source **Custom CSS**:
@@ -80,7 +80,7 @@ HOST=0.0.0.0 PORT=3100 bun run start
 Open on your phone connected to the same Wi-Fi network:
 
 ```text
-http://<your-pc-lan-ip>:3100/mobile?sse-url=http://<your-pc-lan-ip>:8080/v1/chats/stream
+http://<your-pc-lan-ip>:3100/mobile?sse-url=http://<your-pc-lan-ip>:18080/v1/chats/stream
 ```
 
 > **Security Warning:** `HOST=0.0.0.0` exposes widgets to every device on your local network without authentication. Use this only on a trusted private LAN, never directly on the public internet.
