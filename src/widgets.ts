@@ -17,6 +17,8 @@ export interface WidgetOptions {
   hideTimeoutMs: number;
   maxMessages: number;
   platform: string | null;
+  platforms: string[];
+  channels: string[];
   transparent: boolean;
 }
 
@@ -123,6 +125,54 @@ function clamp(n: number, min: number, max: number): number {
   return Math.min(Math.max(n, min), max);
 }
 
+/** Splits comma-separated filter values, trims, lowercases, drops empties, and dedupes preserving order. */
+export function parseCsvFilter(values: readonly (string | null)[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+
+  for (const raw of values) {
+    if (typeof raw !== "string") {
+      continue;
+    }
+    for (const part of raw.split(",")) {
+      const normalized = part.trim().toLowerCase();
+      if (normalized === "" || seen.has(normalized)) {
+        continue;
+      }
+      seen.add(normalized);
+      out.push(normalized);
+    }
+  }
+
+  return out;
+}
+
+function matchesFieldFilter(
+  value: string | number | null | undefined,
+  allowed: readonly string[] | undefined,
+): boolean {
+  if (!allowed || allowed.length === 0) {
+    return true;
+  }
+  const normalized =
+    value === null || value === undefined ? "" : String(value).trim().toLowerCase();
+  if (normalized === "") {
+    return false;
+  }
+  return allowed.some((entry) => entry.trim().toLowerCase() === normalized);
+}
+
+/** Returns true when a message matches active platform and channel filters (empty lists match all). */
+export function matchesMessageFilter(
+  msg: { platform?: string | null; channel?: string | number | null },
+  opts: { platforms?: readonly string[]; channels?: readonly string[] },
+): boolean {
+  return (
+    matchesFieldFilter(msg.platform, opts.platforms) &&
+    matchesFieldFilter(msg.channel, opts.channels)
+  );
+}
+
 /** Parses widget configuration from URL query parameters. */
 export function parseQueryOptions(
   searchParams: URLSearchParams | string,
@@ -146,7 +196,14 @@ export function parseQueryOptions(
       ? DEFAULT_MAX_MESSAGES
       : clamp(parsedMax, MIN_MAX_MESSAGES, MAX_MAX_MESSAGES);
 
-  const rawPlatform = params.get("platform")?.trim().toLowerCase() ?? "";
+  const platforms = parseCsvFilter([
+    ...params.getAll("platform"),
+    ...params.getAll("platforms"),
+  ]);
+  const channels = parseCsvFilter([
+    ...params.getAll("channel"),
+    ...params.getAll("channels"),
+  ]);
 
   return {
     wsUrl: safeWsUrl(params.get("ws-url")),
@@ -154,7 +211,9 @@ export function parseQueryOptions(
     mode,
     hideTimeoutMs: parseNonNegativeInt(params.get("hide-timeout"), 0),
     maxMessages,
-    platform: rawPlatform === "" ? null : rawPlatform,
+    platform: platforms[0] ?? null,
+    platforms,
+    channels,
     transparent: parseBool(params.get("transparent")),
   };
 }

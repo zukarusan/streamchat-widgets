@@ -4,6 +4,8 @@ import {
   DEFAULT_MAX_MESSAGES,
   MAX_MAX_MESSAGES,
   formatViewerCount,
+  matchesMessageFilter,
+  parseCsvFilter,
   parseQueryOptions,
   safeHttpUrl,
   shouldAutoHide,
@@ -83,6 +85,15 @@ describe("safeHttpUrl", () => {
   });
 });
 
+describe("parseCsvFilter", () => {
+  test("splits, trims, lowercases, drops empties, and dedupes preserving order", () => {
+    expect(parseCsvFilter([null, "", "  ,  "])).toEqual([]);
+    expect(
+      parseCsvFilter([null, " Kick , twitch ", "KICK, , YouTube ", "twitch"]),
+    ).toEqual(["kick", "twitch", "youtube"]);
+  });
+});
+
 describe("parseQueryOptions", () => {
   test("uses safe defaults when empty", () => {
     expect(parseQueryOptions("")).toEqual({
@@ -92,6 +103,8 @@ describe("parseQueryOptions", () => {
       hideTimeoutMs: 0,
       maxMessages: DEFAULT_MAX_MESSAGES,
       platform: null,
+      platforms: [],
+      channels: [],
       transparent: false,
     });
   });
@@ -114,8 +127,32 @@ describe("parseQueryOptions", () => {
       hideTimeoutMs: 15000,
       maxMessages: 250,
       platform: "twitch",
+      platforms: ["twitch"],
+      channels: [],
       transparent: true,
     });
+  });
+
+  test("parses single, CSV, and combined platform and channel filters", () => {
+    const singlePlatform = parseQueryOptions("?platform=kick");
+    expect(singlePlatform.platform).toBe("kick");
+    expect(singlePlatform.platforms).toEqual(["kick"]);
+    expect(singlePlatform.channels).toEqual([]);
+
+    const csvPlatforms = parseQueryOptions("?platforms=%20Kick%20,twitch,KICK,");
+    expect(csvPlatforms.platform).toBe("kick");
+    expect(csvPlatforms.platforms).toEqual(["kick", "twitch"]);
+
+    const singleChannel = parseQueryOptions("?channel=1762730");
+    expect(singleChannel.channels).toEqual(["1762730"]);
+
+    const csvChannels = parseQueryOptions("?channels=asmongold247,%201762730");
+    expect(csvChannels.channels).toEqual(["asmongold247", "1762730"]);
+
+    const combined = parseQueryOptions("?platform=kick&channel=1762730");
+    expect(combined.platform).toBe("kick");
+    expect(combined.platforms).toEqual(["kick"]);
+    expect(combined.channels).toEqual(["1762730"]);
   });
 
   test("sanitizes unsafe urls, invalid modes, and out-of-range numbers", () => {
@@ -135,8 +172,35 @@ describe("parseQueryOptions", () => {
       hideTimeoutMs: 0,
       maxMessages: MAX_MAX_MESSAGES,
       platform: null,
+      platforms: [],
+      channels: [],
       transparent: false,
     });
+  });
+});
+
+describe("matchesMessageFilter", () => {
+  test("matches all messages when filters are empty or omitted", () => {
+    expect(matchesMessageFilter({ platform: "kick", channel: "1762730" }, {})).toBe(true);
+    expect(
+      matchesMessageFilter({}, { platforms: [], channels: [] }),
+    ).toBe(true);
+  });
+
+  test("filters by platform and channel with case-insensitive trimmed exact match", () => {
+    const opts = parseQueryOptions("?platforms=kick,twitch&channels=asmongold247, 1762730");
+    expect(matchesMessageFilter({ platform: " Kick ", channel: "1762730" }, opts)).toBe(true);
+    expect(
+      matchesMessageFilter({ platform: "TWITCH", channel: " Asmongold247 " }, opts),
+    ).toBe(true);
+    expect(matchesMessageFilter({ platform: "youtube", channel: "1762730" }, opts)).toBe(
+      false,
+    );
+    expect(matchesMessageFilter({ platform: "kick", channel: "17627309" }, opts)).toBe(
+      false,
+    );
+    expect(matchesMessageFilter({ platform: "kick" }, opts)).toBe(false);
+    expect(matchesMessageFilter({ channel: "1762730" }, opts)).toBe(false);
   });
 });
 
