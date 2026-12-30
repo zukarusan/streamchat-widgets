@@ -82,6 +82,38 @@ function inferDefaultMode(pathname) {
   return "messages";
 }
 
+function parseCsvFilter(values) {
+  const seen = new Set();
+  const out = [];
+  for (const raw of values) {
+    if (typeof raw !== "string") continue;
+    for (const part of raw.split(",")) {
+      const normalized = part.trim().toLowerCase();
+      if (normalized === "" || seen.has(normalized)) continue;
+      seen.add(normalized);
+      out.push(normalized);
+    }
+  }
+  return out;
+}
+
+function matchesFieldFilter(value, allowed) {
+  if (!Array.isArray(allowed) || allowed.length === 0) return true;
+  const normalized =
+    value === null || value === undefined ? "" : String(value).trim().toLowerCase();
+  if (normalized === "") return false;
+  return allowed.some((entry) => String(entry).trim().toLowerCase() === normalized);
+}
+
+function matchesMessageFilter(msg, opts) {
+  if (!msg || typeof msg !== "object") return false;
+  const filterOpts = opts && typeof opts === "object" ? opts : {};
+  return (
+    matchesFieldFilter(msg.platform, filterOpts.platforms) &&
+    matchesFieldFilter(msg.channel, filterOpts.channels)
+  );
+}
+
 function parseQueryOptions(search, pathname) {
   const params = new URLSearchParams(search);
   const rawMode = (params.get("mode") || "").trim().toLowerCase();
@@ -92,7 +124,14 @@ function parseQueryOptions(search, pathname) {
     rawMax === null || rawMax.trim() === "" || parsedMax === 0
       ? DEFAULT_MAX_MESSAGES
       : Math.min(Math.max(parsedMax, MIN_MAX_MESSAGES), MAX_MAX_MESSAGES);
-  const rawPlatform = (params.get("platform") || "").trim().toLowerCase();
+  const platforms = parseCsvFilter([
+    ...params.getAll("platform"),
+    ...params.getAll("platforms"),
+  ]);
+  const channels = parseCsvFilter([
+    ...params.getAll("channel"),
+    ...params.getAll("channels"),
+  ]);
 
   return {
     wsUrl: safeWsUrl(params.get("ws-url")),
@@ -100,7 +139,9 @@ function parseQueryOptions(search, pathname) {
     mode,
     hideTimeoutMs: parseNonNegativeInt(params.get("hide-timeout"), 0),
     maxMessages,
-    platform: rawPlatform || null,
+    platform: platforms[0] || null,
+    platforms,
+    channels,
     transparent: parseBool(params.get("transparent")),
   };
 }
@@ -337,11 +378,6 @@ function renderMessageElement(el, msg) {
   el.replaceChildren(meta, body);
 }
 
-function matchesPlatform(msg) {
-  if (!options.platform) return true;
-  return String(msg.platform || "").trim().toLowerCase() === options.platform;
-}
-
 function upsertMessages(msgs, allowUpdateExisting) {
   if (!feedEl || options.mode === "viewers") return;
   let appended = 0;
@@ -349,7 +385,7 @@ function upsertMessages(msgs, allowUpdateExisting) {
 
   for (const msg of msgs) {
     if (!msg || typeof msg !== "object") continue;
-    if (!matchesPlatform(msg)) continue;
+    if (!matchesMessageFilter(msg, options)) continue;
     const key = messageKey(msg);
     const existing = messagesById.get(key);
 
@@ -490,8 +526,12 @@ function closeActiveTransports() {
 
 function buildSseUrl(rawUrl) {
   const url = new URL(rawUrl);
-  if (options.platform && !url.searchParams.has("platform")) {
-    url.searchParams.set("platform", options.platform);
+  if (
+    options.platforms.length === 1 &&
+    !url.searchParams.has("platform") &&
+    !url.searchParams.has("platforms")
+  ) {
+    url.searchParams.set("platform", options.platforms[0]);
   }
   return url.href;
 }

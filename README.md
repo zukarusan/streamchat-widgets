@@ -42,7 +42,10 @@ Default bind: `http://127.0.0.1:3100`.
 | `mode` | `messages`, `viewers`, `mobile` | route default | Overrides route layout |
 | `hide-timeout` | non-negative integer (ms) | `0` | Fade out messages feed after inactivity (`0` disables) |
 | `max-messages` | integer `1..500` | `100` | Bounded DOM/dedup ring size |
-| `platform` | e.g. `twitch`, `youtube`, `kick` | none | Filters incoming messages by platform |
+| `platform` | e.g. `twitch`, `youtube`, `kick` or CSV | none (all) | Filters incoming messages by platform (case-insensitive exact match) |
+| `platforms` | CSV, e.g. `kick,twitch` | none (all) | Multi-platform CSV filter (merged with `platform`) |
+| `channel` | e.g. `1762730` or CSV | none (all) | Filters incoming messages by channel (case-insensitive exact match) |
+| `channels` | CSV, e.g. `asmongold247,1762730` | none (all) | Multi-channel CSV filter (merged with `channel`) |
 | `transparent` | `1`, `true`, `yes` | `false` | Transparent background for OBS Browser Source |
 
 ## OBS Browser Source Setup
