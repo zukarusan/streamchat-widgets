@@ -1,0 +1,347 @@
+/* Override these custom properties in OBS Browser Source Custom CSS for theming. */
+:root {
+  --bg: #0f1115;
+  --bg-card: rgba(24, 28, 36, 0.88);
+  --bg-card-border: rgba(255, 255, 255, 0.08);
+  --text: #f3f5f8;
+  --text-muted: #9aa4b2;
+  --accent: #60a5fa;
+  --radius: 10px;
+  --gap: 8px;
+  --font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-size: 15px;
+  --msg-fade-ms: 450ms;
+  --max-width: 100%;
+  --status-live: #22c55e;
+  --status-warn: #f59e0b;
+  --status-off: #6b7280;
+  --platform-twitch: #a855f7;
+  --platform-youtube: #ef4444;
+  --platform-kick: #4ade80;
+  --platform-default: #60a5fa;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: var(--font-family);
+  font-size: var(--font-size);
+  color: var(--text);
+  background: var(--bg);
+}
+
+body.is-transparent {
+  background: transparent;
+}
+
+.widget-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 10px;
+  gap: var(--gap);
+}
+
+body.is-transparent .widget-shell {
+  padding: 6px;
+}
+
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--bg-card-border);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  align-self: flex-start;
+  flex-shrink: 0;
+}
+
+body.is-transparent .status-bar {
+  border-color: transparent;
+  background: rgba(15, 17, 21, 0.55);
+}
+
+body.mode-viewers .status-bar {
+  display: none;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--status-off);
+  flex-shrink: 0;
+}
+
+.status-dot[data-state="live"] {
+  background: var(--status-live);
+}
+
+.status-dot[data-state="connecting"] {
+  background: var(--status-warn);
+}
+
+.viewer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  padding-left: 8px;
+  border-left: 1px solid var(--bg-card-border);
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.viewer-badge[hidden] {
+  display: none;
+}
+
+.viewer-dot,
+.viewer-hero-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  flex-shrink: 0;
+}
+
+/* Viewers-only overlay mode */
+body.mode-viewers .widget-shell {
+  justify-content: center;
+  align-items: flex-start;
+  height: auto;
+  min-height: 100%;
+}
+
+.viewer-hero {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  border: 1px solid var(--bg-card-border);
+  font-variant-numeric: tabular-nums;
+}
+
+.viewer-hero[hidden] {
+  display: none;
+}
+
+.viewer-hero-dot {
+  align-self: center;
+  width: 10px;
+  height: 10px;
+}
+
+.viewer-hero-count {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.viewer-hero-label {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+/* Messages feed */
+.feed {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding-right: 2px;
+  opacity: 1;
+  transition: opacity var(--msg-fade-ms) ease;
+  overscroll-behavior: contain;
+}
+
+.feed.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.mode-viewers .feed {
+  display: none;
+}
+
+.msg {
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  border: 1px solid var(--bg-card-border);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+body.is-transparent .msg {
+  background: rgba(15, 17, 21, 0.65);
+  border-color: rgba(255, 255, 255, 0.06);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+
+.msg-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 2px;
+  font-size: 0.85rem;
+}
+
+.msg-platform {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #0b0d11;
+  background: var(--platform-default);
+}
+
+.msg[data-platform="twitch"] .msg-platform {
+  background: var(--platform-twitch);
+}
+
+.msg[data-platform="youtube"] .msg-platform {
+  background: var(--platform-youtube);
+  color: #fff;
+}
+
+.msg[data-platform="kick"] .msg-platform {
+  background: var(--platform-kick);
+}
+
+.msg-user {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.msg-badges {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.msg-badge {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+
+.msg-time {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.msg-text {
+  color: var(--text);
+  white-space: pre-wrap;
+}
+
+.msg-event-tag {
+  margin-right: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+
+.empty-state {
+  margin: 0;
+  padding: 12px;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.empty-state[hidden] {
+  display: none;
+}
+
+/* Jump to latest button */
+.jump-btn {
+  position: sticky;
+  bottom: 8px;
+  align-self: center;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--bg-card-border);
+  border-radius: 999px;
+  background: var(--accent);
+  color: #0b0d11;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+.jump-btn[hidden] {
+  display: none;
+}
+
+/* Mobile LAN optimizations */
+body.mode-mobile {
+  --font-size: 16px;
+  --max-width: 720px;
+}
+
+body.mode-mobile .widget-shell {
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+}
+
+body.mode-mobile .status-bar {
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+body.mode-mobile .viewer-badge {
+  margin-left: auto;
+  border-left: none;
+  padding-left: 0;
+}
+
+body.mode-mobile .msg {
+  padding: 10px 14px;
+}
+
+body.mode-mobile .jump-btn {
+  min-height: 46px;
+  padding: 10px 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feed {
+    transition: none;
+  }
+}
