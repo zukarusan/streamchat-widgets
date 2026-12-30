@@ -19,13 +19,35 @@ const SSE_EVENT_TYPES = [
   "recording",
 ];
 
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
+
+function isSafeStreamHost(hostname) {
+  if (typeof hostname !== "string") return false;
+  const clean = hostname.trim().toLowerCase();
+  if (LOOPBACK_HOSTS.has(clean)) return true;
+
+  const parts = clean.split(".");
+  if (parts.length !== 4 || parts.some((p) => !/^\d{1,3}$/.test(p))) {
+    return false;
+  }
+  const octets = parts.map(Number);
+  if (octets.some((o) => o < 0 || o > 255)) {
+    return false;
+  }
+  const [a, b] = octets;
+  return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+}
+
 function safeUrl(raw, allowedProtocols) {
   if (typeof raw !== "string") return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
   try {
     const parsed = new URL(trimmed);
-    return allowedProtocols.has(parsed.protocol) ? parsed.href : null;
+    if (!allowedProtocols.has(parsed.protocol)) return null;
+    if (parsed.username || parsed.password) return null;
+    if (!isSafeStreamHost(parsed.hostname)) return null;
+    return parsed.href;
   } catch {
     return null;
   }
@@ -542,7 +564,13 @@ function connectSse() {
   setStatus("connecting", "Connecting (SSE)...");
   setEmptyHint("Waiting for messages...");
 
-  const es = new EventSource(buildSseUrl(options.sseUrl));
+  let es;
+  try {
+    es = new EventSource(buildSseUrl(options.sseUrl));
+  } catch {
+    setStatus("error", "Invalid SSE URL");
+    return;
+  }
   activeSse = es;
 
   es.onopen = () => {
@@ -586,7 +614,13 @@ function connectWs() {
   setStatus("connecting", "Connecting (WS)...");
   setEmptyHint("Waiting for messages...");
 
-  const ws = new WebSocket(options.wsUrl);
+  let ws;
+  try {
+    ws = new WebSocket(options.wsUrl);
+  } catch {
+    setStatus("error", "Invalid WS URL");
+    return;
+  }
   activeWs = ws;
 
   ws.onopen = () => {
