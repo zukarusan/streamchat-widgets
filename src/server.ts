@@ -4,9 +4,9 @@ const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
   "Cache-Control": "no-cache",
-  // connect-src allows ws/wss/http/https so widgets can connect to LAN/custom gateway URLs.
+  // connect-src allows ws/wss/http/https so widgets can connect to user-supplied LAN/loopback gateway URLs.
   "Content-Security-Policy":
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' http: https: data:; connect-src 'self' ws: wss: http: https:; base-uri 'none'; frame-ancestors *",
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' ws: wss: http: https:; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
 };
 
 interface AssetEntry {

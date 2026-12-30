@@ -29,6 +29,7 @@ export const MAX_MAX_MESSAGES = 500;
 const VALID_MODES = new Set<WidgetMode>(["messages", "viewers", "mobile"]);
 const HTTP_PROTOCOLS = new Set(["http:", "https:"]);
 const WS_PROTOCOLS = new Set(["ws:", "wss:"]);
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
 
 /**
  * Formats a non-negative viewer count for display.
@@ -71,6 +72,28 @@ export function shouldAutoHide(hideTimeoutMs: number): boolean {
   return Number.isFinite(hideTimeoutMs) && hideTimeoutMs > 0;
 }
 
+/**
+ * Allows loopback hosts and RFC1918 private LAN IPv4 addresses only;
+ * blocks public internet hosts, 0.0.0.0, and 169.254.* link-local metadata IPs.
+ */
+export function isSafeStreamHost(hostname: string): boolean {
+  const clean = hostname.trim().toLowerCase();
+  if (LOOPBACK_HOSTS.has(clean)) {
+    return true;
+  }
+
+  const parts = clean.split(".");
+  if (parts.length !== 4 || parts.some((p) => !/^\d{1,3}$/.test(p))) {
+    return false;
+  }
+  const octets = parts.map(Number);
+  if (octets.some((o) => o < 0 || o > 255)) {
+    return false;
+  }
+  const [a = -1, b = -1] = octets;
+  return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+}
+
 function safeUrl(
   raw: string | null | undefined,
   allowedProtocols: ReadonlySet<string>,
@@ -87,18 +110,25 @@ function safeUrl(
     if (!allowedProtocols.has(parsed.protocol)) {
       return null;
     }
+    if (parsed.username || parsed.password) {
+      return null;
+    }
+    if (!isSafeStreamHost(parsed.hostname)) {
+      return null;
+    }
     return parsed.href;
   } catch {
     return null;
   }
 }
 
-/** Allows http: and https: URLs only; blocks javascript:, data:, etc. */
+/** Allows http: and https: URLs on loopback or RFC1918 LAN hosts without embedded credentials. */
 export function safeHttpUrl(raw: string | null | undefined): string | null {
   return safeUrl(raw, HTTP_PROTOCOLS);
 }
 
-function safeWsUrl(raw: string | null | undefined): string | null {
+/** Allows ws: and wss: URLs on loopback or RFC1918 LAN hosts without embedded credentials. */
+export function safeWsUrl(raw: string | null | undefined): string | null {
   return safeUrl(raw, WS_PROTOCOLS);
 }
 

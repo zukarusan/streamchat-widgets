@@ -4,10 +4,12 @@ import {
   DEFAULT_MAX_MESSAGES,
   MAX_MAX_MESSAGES,
   formatViewerCount,
+  isSafeStreamHost,
   matchesMessageFilter,
   parseCsvFilter,
   parseQueryOptions,
   safeHttpUrl,
+  safeWsUrl,
   shouldAutoHide,
   totalViewers,
 } from "../src/widgets.ts";
@@ -66,14 +68,45 @@ describe("shouldAutoHide", () => {
   });
 });
 
-describe("safeHttpUrl", () => {
-  test("allows http and https urls only", () => {
+describe("isSafeStreamHost / safeHttpUrl / safeWsUrl", () => {
+  test("allows loopback and RFC1918 private LAN hosts only", () => {
+    expect(isSafeStreamHost("127.0.0.1")).toBe(true);
+    expect(isSafeStreamHost("localhost")).toBe(true);
+    expect(isSafeStreamHost("::1")).toBe(true);
+    expect(isSafeStreamHost("[::1]")).toBe(true);
+    expect(isSafeStreamHost("192.168.1.10")).toBe(true);
+    expect(isSafeStreamHost("10.0.0.5")).toBe(true);
+    expect(isSafeStreamHost("172.16.0.1")).toBe(true);
+    expect(isSafeStreamHost("172.31.255.255")).toBe(true);
+
+    expect(isSafeStreamHost("evil.example")).toBe(false);
+    expect(isSafeStreamHost("169.254.169.254")).toBe(false);
+    expect(isSafeStreamHost("0.0.0.0")).toBe(false);
+    expect(isSafeStreamHost("172.15.0.1")).toBe(false);
+    expect(isSafeStreamHost("172.32.0.1")).toBe(false);
+  });
+
+  test("safeHttpUrl allows safe http/https urls and rejects unsafe hosts or credentials", () => {
     expect(safeHttpUrl("http://127.0.0.1:8080/v1/chats/stream")).toBe(
       "http://127.0.0.1:8080/v1/chats/stream",
     );
-    expect(safeHttpUrl("  https://example.com/a?b=1  ")).toBe(
-      "https://example.com/a?b=1",
+    expect(safeHttpUrl("  https://localhost:8443/a?b=1  ")).toBe(
+      "https://localhost:8443/a?b=1",
     );
+    expect(safeHttpUrl("http://[::1]:8080/v1/chats/stream")).toBe(
+      "http://[::1]:8080/v1/chats/stream",
+    );
+    expect(safeHttpUrl("http://192.168.1.10:8080/v1/chats/stream")).toBe(
+      "http://192.168.1.10:8080/v1/chats/stream",
+    );
+    expect(safeHttpUrl("http://10.0.0.5:8080/v1/chats/stream")).toBe(
+      "http://10.0.0.5:8080/v1/chats/stream",
+    );
+
+    expect(safeHttpUrl("https://evil.example/a?b=1")).toBeNull();
+    expect(safeHttpUrl("http://169.254.169.254/latest/meta-data/")).toBeNull();
+    expect(safeHttpUrl("http://0.0.0.0:8080/v1/chats/stream")).toBeNull();
+    expect(safeHttpUrl("http://user:pass@127.0.0.1:8080/v1/chats/stream")).toBeNull();
     expect(safeHttpUrl("javascript:alert(1)")).toBeNull();
     expect(safeHttpUrl("data:text/html,<script>alert(1)</script>")).toBeNull();
     expect(safeHttpUrl("vbscript:msgbox(1)")).toBeNull();
@@ -82,6 +115,28 @@ describe("safeHttpUrl", () => {
     expect(safeHttpUrl("not a url")).toBeNull();
     expect(safeHttpUrl("")).toBeNull();
     expect(safeHttpUrl(null)).toBeNull();
+  });
+
+  test("safeWsUrl allows safe ws/wss urls and rejects unsafe hosts or credentials", () => {
+    expect(safeWsUrl("ws://127.0.0.1:18080/v1/ws")).toBe(
+      "ws://127.0.0.1:18080/v1/ws",
+    );
+    expect(safeWsUrl("wss://localhost:18080/v1/ws")).toBe(
+      "wss://localhost:18080/v1/ws",
+    );
+    expect(safeWsUrl("ws://[::1]:18080/v1/ws")).toBe("ws://[::1]:18080/v1/ws");
+    expect(safeWsUrl("ws://192.168.1.10:18080/v1/ws")).toBe(
+      "ws://192.168.1.10:18080/v1/ws",
+    );
+    expect(safeWsUrl("ws://10.0.0.5:18080/v1/ws")).toBe(
+      "ws://10.0.0.5:18080/v1/ws",
+    );
+
+    expect(safeWsUrl("ws://evil.example/v1/ws")).toBeNull();
+    expect(safeWsUrl("ws://169.254.169.254/v1/ws")).toBeNull();
+    expect(safeWsUrl("ws://0.0.0.0:18080/v1/ws")).toBeNull();
+    expect(safeWsUrl("ws://user:pass@127.0.0.1:18080/v1/ws")).toBeNull();
+    expect(safeWsUrl("http://127.0.0.1:18080/v1/ws")).toBeNull();
   });
 });
 
@@ -211,7 +266,12 @@ describe("server routes", () => {
       expect(res.status).toBe(200);
       expect(res.headers.get("content-type")).toContain("text/html");
       expect(res.headers.get("x-content-type-options")).toBe("nosniff");
-      expect(res.headers.get("content-security-policy")).toContain("script-src 'self'");
+      const csp = res.headers.get("content-security-policy") ?? "";
+      expect(csp).toContain("script-src 'self'");
+      expect(csp).toContain("img-src 'self'");
+      expect(csp).toContain("frame-ancestors 'none'");
+      expect(csp).toContain("object-src 'none'");
+      expect(csp).toContain("form-action 'none'");
     }
   });
 
