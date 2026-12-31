@@ -12,4 +12,5 @@ Known limitations and intentional shortcuts as of `v0.1.0-alpha.4`:
 8. **CSP hardening & stream URL host restriction:** Response headers enforce `frame-ancestors 'none'`, `img-src 'self'`, `object-src 'none'`, `form-action 'none'`, and `script-src 'self'`, while keeping `connect-src 'self' ws: wss: http: https:` so overlays can reach user-supplied LAN gateway URLs. `ws-url` / `sse-url` are restricted to loopback (`127.0.0.1`, `localhost`, `::1`, `[::1]`) and RFC1918 private LAN IPv4 hosts (`10.*`, `192.168.*`, `172.16.*`–`172.31.*`) without embedded credentials (blocking public hosts, `0.0.0.0`, and `169.254.*` link-local metadata IPs).
 9. **OSS readiness & CI baseline:** Repository ships with MIT `LICENSE`, `SECURITY.md`, and GitHub Actions CI running `bun test`, `tsc`, and `gitleaks`.
 
-- **Beta release (0.1.0-beta.1):** All 5 manual beta exit gates passed (verified live OBS WS overlay).
+- **Beta release ( 0.1.0-beta.1):** All 5 manual beta exit gates passed (verified live OBS WS overlay).
+- **Web admin (`0.1.0-beta.2`, `#7`):** `/admin` serves a lightweight gateway console (`ADMIN_TOKEN` held in memory only, `200`-message SSE chat buffer, loopback/RFC1918 gateway URL allowlist); browser writes require gateway CORS support when served from a different origin.

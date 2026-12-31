@@ -275,6 +275,28 @@ describe("server routes", () => {
     }
   });
 
+  test("serves /admin with admin.html and expected CSP headers", async () => {
+    const res = handleRequest(new Request("http://127.0.0.1:3100/admin"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("text/html");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    const csp = res.headers.get("content-security-policy") ?? "";
+    expect(csp).toContain("script-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("object-src 'none'");
+    expect(csp).toContain("form-action 'none'");
+
+    const expectedHtml = await Bun.file(
+      new URL("../public/admin.html", import.meta.url),
+    ).text();
+    expect(await res.text()).toBe(expectedHtml);
+    expect(expectedHtml).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/i);
+
+    const js = handleRequest(new Request("http://127.0.0.1:3100/admin.js"));
+    expect(js.status).toBe(200);
+    expect(js.headers.get("content-type")).toContain("text/javascript");
+  });
+
   test("serves static assets and handles HEAD/404/405", () => {
     const css = handleRequest(new Request("http://127.0.0.1:3100/styles.css"));
     expect(css.status).toBe(200);
@@ -289,6 +311,11 @@ describe("server routes", () => {
     );
     expect(head.status).toBe(200);
 
+    const headAdmin = handleRequest(
+      new Request("http://127.0.0.1:3100/admin", { method: "HEAD" }),
+    );
+    expect(headAdmin.status).toBe(200);
+
     const missing = handleRequest(new Request("http://127.0.0.1:3100/unknown"));
     expect(missing.status).toBe(404);
 
@@ -298,11 +325,19 @@ describe("server routes", () => {
     expect(method.status).toBe(405);
   });
 
-  test("client script avoids dangerous HTML sinks", async () => {
-    const source = await Bun.file(new URL("../public/app.js", import.meta.url)).text();
-    expect(source).not.toContain("innerHTML");
-    expect(source).not.toContain("outerHTML");
-    expect(source).not.toContain("insertAdjacentHTML");
-    expect(source).not.toContain("document.write");
+  test("client scripts avoid dangerous HTML sinks and token persistence", async () => {
+    for (const file of ["../public/app.js", "../public/admin.js"]) {
+      const source = await Bun.file(new URL(file, import.meta.url)).text();
+      expect(source).not.toContain("innerHTML");
+      expect(source).not.toContain("outerHTML");
+      expect(source).not.toContain("insertAdjacentHTML");
+      expect(source).not.toContain("document.write");
+    }
+
+    const adminSource = await Bun.file(
+      new URL("../public/admin.js", import.meta.url),
+    ).text();
+    expect(adminSource).not.toContain("localStorage");
+    expect(adminSource).not.toContain("sessionStorage");
   });
 });
