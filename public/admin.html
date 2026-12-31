@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>streamchat admin</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/admin.js"></script>
+  </head>
+  <body class="mode-admin">
+    <main class="admin-shell">
+      <header class="admin-header">
+        <div class="admin-title-group">
+          <h1 class="admin-title">streamchat admin</h1>
+          <div id="status-bar" class="status-bar" aria-live="polite">
+            <span id="status-dot" class="status-dot" data-state="idle" aria-hidden="true"></span>
+            <span id="status-label" class="status-label">Idle</span>
+          </div>
+        </div>
+        <div class="admin-config-row">
+          <label class="admin-field">
+            <span class="admin-label">Gateway URL</span>
+            <input
+              id="gateway-url"
+              class="admin-input"
+              type="url"
+              value="http://127.0.0.1:18080"
+              placeholder="http://127.0.0.1:18080"
+              spellcheck="false"
+              autocomplete="off"
+            />
+          </label>
+          <label class="admin-field">
+            <span class="admin-label">Admin Token (session only)</span>
+            <input
+              id="admin-token"
+              class="admin-input"
+              type="password"
+              placeholder="Optional Bearer token"
+              autocomplete="off"
+            />
+          </label>
+          <button id="apply-gateway-btn" class="admin-btn admin-btn-primary" type="button">
+            Connect
+          </button>
+        </div>
+        <p id="gateway-feedback" class="admin-feedback" hidden role="status"></p>
+      </header>
+
+      <div class="admin-grid">
+        <section class="admin-card" aria-labelledby="connections-heading">
+          <div class="admin-card-head">
+            <h2 id="connections-heading" class="admin-card-title">Connections</h2>
+            <button id="conn-refresh-btn" class="admin-btn" type="button">Refresh</button>
+          </div>
+
+          <div class="admin-connect-form">
+            <select id="conn-platform" class="admin-select" aria-label="Platform">
+              <option value="twitch">twitch</option>
+              <option value="youtube">youtube</option>
+              <option value="kick">kick</option>
+            </select>
+            <input
+              id="conn-target"
+              class="admin-input"
+              type="text"
+              placeholder="Channel, video ID, or slug"
+              spellcheck="false"
+              autocomplete="off"
+            />
+            <button id="conn-add-btn" class="admin-btn admin-btn-primary" type="button">
+              Add
+            </button>
+          </div>
+
+          <p id="conn-feedback" class="admin-feedback" hidden role="status"></p>
+          <ul id="conn-list" class="conn-list" aria-live="polite"></ul>
+          <p id="conn-empty" class="empty-state">No connections loaded.</p>
+        </section>
+
+        <section class="admin-card admin-chat-panel" aria-labelledby="chat-heading">
+          <div class="admin-card-head">
+            <h2 id="chat-heading" class="admin-card-title">Live Chat</h2>
+            <div class="admin-actions">
+              <button id="stream-toggle-btn" class="admin-btn" type="button">
+                Disconnect Stream
+              </button>
+              <button id="clear-chat-btn" class="admin-btn" type="button">Clear</button>
+            </div>
+          </div>
+
+          <div class="admin-filter-row">
+            <input
+              id="filter-platform"
+              class="admin-input"
+              type="text"
+              placeholder="Platform (e.g. twitch, kick)"
+              aria-label="Filter by platform"
+              spellcheck="false"
+              autocomplete="off"
+            />
+            <input
+              id="filter-channel"
+              class="admin-input"
+              type="text"
+              placeholder="Channel (e.g. xqc)"
+              aria-label="Filter by channel"
+              spellcheck="false"
+              autocomplete="off"
+            />
+            <input
+              id="filter-text"
+              class="admin-input"
+              type="text"
+              placeholder="Search text or user"
+              aria-label="Filter by text"
+              spellcheck="false"
+              autocomplete="off"
+            />
+          </div>
+
+          <div
+            id="chat-feed"
+            class="feed"
+            role="log"
+            aria-live="polite"
+            aria-relevant="additions text"
+            aria-label="Live gateway chat messages"
+          ></div>
+          <p id="chat-empty" class="empty-state">Waiting for messages...</p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

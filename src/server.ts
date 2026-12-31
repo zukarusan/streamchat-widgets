@@ -19,8 +19,10 @@ const ROUTES: Record<string, AssetEntry> = {
   "/messages": { file: "index.html", contentType: "text/html; charset=utf-8" },
   "/viewers": { file: "index.html", contentType: "text/html; charset=utf-8" },
   "/mobile": { file: "index.html", contentType: "text/html; charset=utf-8" },
+  "/admin": { file: "admin.html", contentType: "text/html; charset=utf-8" },
   "/styles.css": { file: "styles.css", contentType: "text/css; charset=utf-8" },
   "/app.js": { file: "app.js", contentType: "text/javascript; charset=utf-8" },
+  "/admin.js": { file: "admin.js", contentType: "text/javascript; charset=utf-8" },
 };
 
 export function handleRequest(req: Request): Response {
